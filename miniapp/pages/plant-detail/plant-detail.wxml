@@ -1,0 +1,32 @@
+<view class="container">
+  <view class="card header">
+    <image class="plant-avatar" src="{{plant.avatar || '/assets/default-plant.png'}}" mode="aspectFill" />
+    <view class="header-info">
+      <view class="title">{{plant.name}}</view>
+      <view class="text-muted">{{plant.species_name}}</view>
+      <view class="text-muted small">{{plant.pot_size}} · {{plant.location}}</view>
+      <view class="status-badge">{{plant.status}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="title">养护任务</view>
+    <view wx:for="{{tasks}}" wx:key="id" class="task-row">
+      <text class="task-type">{{item.type_text}}</text>
+      <text class="text-muted">{{item.plan_time}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between">
+      <view class="title">生长记录</view>
+      <view class="btn-primary btn-small" bindtap="goRecord">+ 记录</view>
+    </view>
+    <timeline records="{{records}}" bind:preview="previewImage"></timeline>
+  </view>
+
+  <view class="card actions flex-between">
+    <view class="btn-default" bindtap="goDiagnosis">状态诊断</view>
+    <view class="btn-default" bindtap="goEdit">编辑档案</view>
+  </view>
+</view>

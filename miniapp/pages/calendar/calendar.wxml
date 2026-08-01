@@ -1,0 +1,35 @@
+<view class="container">
+  <view class="card header flex-between">
+    <view class="arrow" data-delta="-1" bindtap="changeMonth">‹</view>
+    <view class="title">{{year}}年{{month}}月</view>
+    <view class="arrow" data-delta="1" bindtap="changeMonth">›</view>
+  </view>
+
+  <view class="card calendar">
+    <view class="week-row">
+      <view wx:for="{{weekDays}}" wx:key="*this" class="week-cell">{{item}}</view>
+    </view>
+    <view class="days">
+      <view wx:for="{{days}}" wx:key="key" class="day-cell {{item.today?'today':''}}">
+        <view class="day-num">{{item.day}}</view>
+        <view class="day-dots">
+          <view wx:for="{{item.tasks}}" wx:for-item="t" wx:key="id" class="dot {{t.type}}"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="title">本月任务</view>
+    <view wx:for="{{tasks}}" wx:for-item="dayTasks" wx:for-index="day" wx:key="day">
+      <view class="day-title">{{day}}</view>
+      <view wx:for="{{dayTasks}}" wx:for-item="task" wx:key="id" class="task-row flex-between">
+        <view>
+          <text class="task-type">{{task.type_text}}</text>
+          <text class="text-muted"> · 植物ID {{task.plant_id}}</text>
+        </view>
+        <button class="btn-mini" size="mini" data-id="{{task.id}}" bindtap="completeTask">完成</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,35 @@
+<view class="container">
+  <view class="card">
+    <view class="flex-between">
+      <view class="title">我的繁殖</view>
+      <view class="btn-primary btn-small" bindtap="toggleForm">+ 新建</view>
+    </view>
+    <view wx:for="{{list}}" wx:key="id" class="prop-item">
+      <view class="flex-between">
+        <view class="prop-title">{{item.species_name}} · {{item.method==='leaf'?'叶插':'砍头'}}</view>
+        <view class="prop-status">{{item.status}}</view>
+      </view>
+      <view class="text-muted small">开始于 {{item.started_at}}</view>
+      <view wx:if="{{item.note}}" class="text-muted small">{{item.note}}</view>
+    </view>
+    <view wx:if="{{list.length===0}}" class="empty text-muted">暂无繁殖记录</view>
+  </view>
+
+  <view wx:if="{{showForm}}" class="card">
+    <view class="form-item">
+      <view class="label">品种名</view>
+      <input data-key="species_name" value="{{form.species_name}}" bindinput="inputChange" />
+    </view>
+    <view class="form-item">
+      <view class="label">方式</view>
+      <picker range="{{['叶插','砍头']}}" bindchange="inputChange" data-key="method">
+        <view class="picker">{{form.method==='leaf'?'叶插':'砍头'}}</view>
+      </picker>
+    </view>
+    <view class="form-item">
+      <view class="label">备注</view>
+      <textarea data-key="note" value="{{form.note}}" bindinput="inputChange" />
+    </view>
+    <view class="btn-primary" bindtap="submit">保存</view>
+  </view>
+</view>

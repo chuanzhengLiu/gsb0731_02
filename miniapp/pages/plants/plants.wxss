@@ -1,0 +1,46 @@
+.filter {
+  margin-bottom: 24rpx;
+}
+.filter-item {
+  padding: 8rpx 24rpx;
+  background: #fff;
+  border-radius: 28rpx;
+  margin-right: 16rpx;
+  font-size: 26rpx;
+}
+.filter-item.active {
+  background: #4CAF50;
+  color: #fff;
+}
+.plant-row {
+  padding: 20rpx;
+  align-items: stretch;
+}
+.plant-row-img {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 12rpx;
+  background: #eee;
+  margin-right: 20rpx;
+}
+.plant-info {
+  flex: 1;
+}
+.plant-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  margin-bottom: 12rpx;
+}
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 120rpx;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  line-height: 96rpx;
+  text-align: center;
+  font-size: 48rpx;
+  padding: 0;
+  box-shadow: 0 4rpx 16rpx rgba(76,175,80,0.3);
+}

@@ -1,0 +1,14 @@
+<view class="timeline">
+  <view wx:for="{{records}}" wx:for-item="record" wx:key="id" class="timeline-item">
+    <view class="timeline-dot"></view>
+    <view class="timeline-content">
+      <view class="timeline-time">{{record.record_at}}</view>
+      <view class="timeline-note">{{record.note}}</view>
+      <view class="timeline-images">
+        <image wx:for="{{record.images_list || []}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" bindtap="preview" data-urls="{{record.images_list}}" />
+      </view>
+      <view wx:if="{{record.height || record.width}}" class="timeline-size">高 {{record.height}}cm · 宽 {{record.width}}cm</view>
+    </view>
+  </view>
+  <view wx:if="{{records.length===0}}" class="empty text-muted">暂无记录</view>
+</view>

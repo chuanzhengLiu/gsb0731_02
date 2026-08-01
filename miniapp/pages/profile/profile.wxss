@@ -1,0 +1,15 @@
+.user-card {
+  align-items: center;
+}
+.avatar.large {
+  width: 120rpx;
+  height: 120rpx;
+  margin-right: 24rpx;
+}
+.menu-item {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+.menu-item:last-child {
+  border-bottom: none;
+}

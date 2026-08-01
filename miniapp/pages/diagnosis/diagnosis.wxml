@@ -1,0 +1,22 @@
+<view class="container">
+  <view class="card">
+    <view class="title">选择症状</view>
+    <view class="symptom-grid">
+      <view wx:for="{{symptoms}}" wx:key="name" class="symptom-tag {{item.checked?'active':''}}" data-index="{{index}}" bindtap="toggleSymptom">
+        {{item.name}}
+      </view>
+    </view>
+    <view class="btn-primary" bindtap="diagnose">诊断</view>
+  </view>
+
+  <view wx:if="{{results.length > 0}}" class="card">
+    <view class="title">诊断结果</view>
+    <view wx:for="{{results}}" wx:key="id" class="result-item">
+      <view class="result-title">{{item.symptom}} <text class="severity">{{item.severity}}</text></view>
+      <view class="label">可能原因：</view>
+      <view class="text-muted">{{item.cause}}</view>
+      <view class="label">处理建议：</view>
+      <view class="text-muted">{{item.suggestion}}</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,53 @@
+<view class="container">
+  <view class="card">
+    <view class="flex-between">
+      <view class="title">今日养护</view>
+      <text class="text-muted" bindtap="goCalendar">查看日历 ></text>
+    </view>
+    <block wx:if="{{todayTasks.length > 0}}">
+      <view wx:for="{{todayTasks}}" wx:key="id" class="task-item flex-between">
+        <view>
+          <text class="task-type">{{item.type_text}}</text>
+          <text class="text-muted"> · 植物 #{{item.plant_id}}</text>
+        </view>
+        <button class="btn-mini" size="mini" data-id="{{item.id}}" bindtap="completeTask">完成</button>
+      </view>
+    </block>
+    <view wx:else class="text-muted">今天没有养护任务，去看看日历吧~</view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between">
+      <view class="title">我的植物</view>
+      <view class="btn-primary btn-small" bindtap="goAddPlant">+ 添加</view>
+    </view>
+    <view class="grid-2">
+      <view wx:for="{{plants}}" wx:key="id" class="plant-card" data-id="{{item.id}}" bindtap="goPlantDetail">
+        <image class="plant-thumb" src="{{item.avatar || '/assets/default-plant.png'}}" mode="aspectFill" />
+        <view class="plant-name">{{item.name}}</view>
+        <view class="plant-meta text-muted">{{item.species_name}}</view>
+      </view>
+    </view>
+    <view wx:if="{{plants.length === 0}}" class="empty text-muted">还没有植物，快添加第一盆多肉吧~</view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between">
+      <view class="title">社区精选</view>
+      <text class="text-muted" bindtap="goCommunity">更多 ></text>
+    </view>
+    <view wx:for="{{posts}}" wx:key="id" class="post-item">
+      <view class="flex">
+        <image class="avatar" src="{{item.avatar || '/assets/default-avatar.png'}}" />
+        <view>
+          <view>{{item.nickname}}</view>
+          <view class="text-muted small">{{item.content}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!logged}}" class="login-tip">
+    <button class="btn-primary" bindtap="login">微信一键登录</button>
+  </view>
+</view>

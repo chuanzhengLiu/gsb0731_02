@@ -1,0 +1,12 @@
+# docker-compose 专用配置：mysql_dsn 指向 compose 中的 mysql 服务名
+addr: ":8080"
+mysql_dsn: "root:rootpw@tcp(mysql:3306)/succucare?parseTime=true&charset=utf8mb4"
+upload_path: "./uploads"
+jwt_secret: "succucare-dev-secret-change-me"
+wechat_appid: "your-app-id"
+wechat_secret: "your-app-secret"
+wechat_template_id: ""
+
+# 开发模式：跳过微信 jscode2session，直接登录到固定测试账号。
+# 本地/DevTools 联调用；上线前请改为 false 并填入真实 wechat_appid / wechat_secret。
+dev_login: true

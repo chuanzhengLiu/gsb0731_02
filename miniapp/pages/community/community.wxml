@@ -1,0 +1,42 @@
+<view class="container">
+  <view class="card post-form">
+    <textarea placeholder="分享你的多肉成长..." value="{{content}}" bindinput="inputChange" />
+    <view class="image-grid">
+      <image wx:for="{{images}}" wx:key="*this" class="img" src="{{item}}" />
+      <view class="upload-box" bindtap="chooseImages">+</view>
+    </view>
+    <view class="btn-primary" bindtap="submitPost">发布</view>
+  </view>
+
+  <view wx:for="{{posts}}" wx:key="id" class="card post">
+    <view class="flex">
+      <image class="avatar" src="{{item.avatar || '/assets/default-avatar.png'}}" />
+      <view>
+        <view>{{item.nickname}}</view>
+        <view class="text-muted small">{{item.created_at}}</view>
+      </view>
+    </view>
+    <view class="post-content">{{item.content}}</view>
+    <view class="post-images">
+      <image wx:for="{{item.images_list}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" />
+    </view>
+    <view class="post-actions flex">
+      <view class="action {{item.liked?'active':''}}" data-id="{{item.id}}" data-index="{{index}}" bindtap="like">❤ {{item.like_count}}</view>
+      <view class="action" data-id="{{item.id}}" data-index="{{index}}" bindtap="toggleComments">💬 {{item.comment_count}}</view>
+    </view>
+
+    <view wx:if="{{item.showComments}}" class="comments">
+      <view wx:for="{{item.comments}}" wx:for-item="c" wx:key="id" class="comment-item">
+        <text class="comment-author">{{c.nickname || '多肉玩家'}}：</text>
+        <text class="comment-text">{{c.content}}</text>
+      </view>
+      <view wx:if="{{item.comments.length === 0}}" class="text-muted small">还没有评论，来抢沙发~</view>
+      <view class="comment-box flex">
+        <input class="comment-input" placeholder="写评论..." value="{{item.commentText}}"
+               data-index="{{index}}" data-id="{{item.id}}"
+               bindinput="commentInput" confirm-type="send" bindconfirm="submitComment" />
+        <view class="comment-send" data-index="{{index}}" data-id="{{item.id}}" bindtap="submitComment">发送</view>
+      </view>
+    </view>
+  </view>
+</view>

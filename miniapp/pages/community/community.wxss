@@ -1,0 +1,82 @@
+.post-form textarea {
+  width: 100%;
+  background: #f6f6f6;
+  padding: 16rpx;
+  border-radius: 8rpx;
+  box-sizing: border-box;
+}
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16rpx;
+  margin: 16rpx 0;
+}
+.img, .upload-box {
+  width: 100%;
+  height: 180rpx;
+  border-radius: 12rpx;
+  background: #f6f6f6;
+}
+.upload-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48rpx;
+  color: #999;
+}
+.post {
+  margin-bottom: 24rpx;
+}
+.post-content {
+  margin: 16rpx 0;
+  line-height: 1.6;
+}
+.post-images image {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 12rpx;
+  margin-right: 12rpx;
+}
+.post-actions {
+  margin-top: 16rpx;
+}
+.action {
+  margin-right: 32rpx;
+  color: #999;
+}
+.action.active {
+  color: #f44336;
+}
+.comments {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #eee;
+}
+.comment-item {
+  font-size: 26rpx;
+  line-height: 1.6;
+  margin-bottom: 8rpx;
+}
+.comment-author {
+  color: #4CAF50;
+}
+.comment-text {
+  color: #333;
+}
+.comment-box {
+  margin-top: 16rpx;
+  align-items: center;
+}
+.comment-input {
+  flex: 1;
+  background: #f6f6f6;
+  padding: 12rpx 16rpx;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+}
+.comment-send {
+  margin-left: 16rpx;
+  color: #4CAF50;
+  font-size: 28rpx;
+  padding: 0 8rpx;
+}

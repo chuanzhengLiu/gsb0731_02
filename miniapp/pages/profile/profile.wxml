@@ -1,0 +1,32 @@
+<view class="container">
+  <view class="card user-card flex">
+    <image class="avatar large" src="{{userInfo.avatar || '/assets/default-avatar.png'}}" />
+    <view wx:if="{{logged}}">
+      <view class="title">{{userInfo.nickname || '多肉爱好者'}}</view>
+      <view class="text-muted">欢迎来到 SuccuCare</view>
+    </view>
+    <view wx:else>
+      <button class="btn-primary" bindtap="login">微信一键登录</button>
+    </view>
+  </view>
+
+  <view class="card menu">
+    <view class="menu-item flex-between" bindtap="goPlants">
+      <text>我的植物</text>
+      <text class="text-muted">></text>
+    </view>
+    <view class="menu-item flex-between" bindtap="goPropagation">
+      <text>繁殖记录</text>
+      <text class="text-muted">></text>
+    </view>
+    <view class="menu-item flex-between" bindtap="goDiagnosis">
+      <text>状态诊断</text>
+      <text class="text-muted">></text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="title">关于 SuccuCare</view>
+    <view class="text-muted">多肉植物养护日历，记录每一次成长。</view>
+  </view>
+</view>

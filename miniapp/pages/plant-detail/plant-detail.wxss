@@ -1,0 +1,34 @@
+.header {
+  display: flex;
+  align-items: center;
+}
+.plant-avatar {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 16rpx;
+  background: #eee;
+  margin-right: 24rpx;
+}
+.header-info {
+  flex: 1;
+}
+.status-badge {
+  display: inline-block;
+  margin-top: 12rpx;
+  padding: 4rpx 16rpx;
+  background: #e8f5e9;
+  color: #4CAF50;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+}
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+.actions .btn-default {
+  flex: 1;
+  margin: 0 8rpx;
+  text-align: center;
+}

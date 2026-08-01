@@ -1,0 +1,17 @@
+<view class="container">
+  <view class="filter flex">
+    <view class="filter-item {{status===''?'active':''}}" data-status="" bindtap="changeStatus">全部</view>
+    <view class="filter-item {{status==='healthy'?'active':''}}" data-status="healthy" bindtap="changeStatus">健康</view>
+    <view class="filter-item {{status==='sick'?'active':''}}" data-status="sick" bindtap="changeStatus">病态</view>
+  </view>
+  <view wx:for="{{plants}}" wx:key="id" class="card plant-row flex" data-id="{{item.id}}" bindtap="goDetail">
+    <image class="plant-row-img" src="{{item.avatar || '/assets/default-plant.png'}}" mode="aspectFill" />
+    <view class="plant-info">
+      <view class="plant-title">{{item.name}} <text class="text-muted">{{item.species_name}}</text></view>
+      <view class="text-muted small">状态：{{item.status}} · {{item.pot_size}}</view>
+      <view class="text-muted small">入手：{{item.acquired_at}}</view>
+    </view>
+  </view>
+  <view wx:if="{{plants.length===0}}" class="empty text-muted">暂无植物</view>
+  <view class="btn-primary fab" bindtap="goAdd">+</view>
+</view>

@@ -1,0 +1,51 @@
+# SuccuCare 一键启动：MySQL 8 + Go 后端
+# 用法：
+#   docker compose up -d --build
+#   docker compose logs -f backend
+#   docker compose down            # 停止（保留数据）
+#   docker compose down -v         # 停止并清空数据库数据
+#
+# 小程序前端（miniapp/）需在「微信开发者工具」中打开，不在 compose 内运行。
+# 启动后把 miniapp/app.js 的 apiBase 指到 http://<你的IP>:8080/api/v1 即可。
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: succucare-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw
+      MYSQL_DATABASE: succucare
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      - "3307:3306"          # 宿主机 3307 -> 容器 3306，避免与本地 MySQL 冲突
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动导入建表 + 种子数据
+      - ./backend/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpw"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+    container_name: succucare-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    volumes:
+      # 挂载 compose 专用配置（DSN 指向 mysql 服务）
+      - ./deploy/config.yaml:/app/config/config.yaml:ro
+      # 持久化上传的图片
+      - uploads:/app/uploads
+
+volumes:
+  mysql-data:
+  uploads:

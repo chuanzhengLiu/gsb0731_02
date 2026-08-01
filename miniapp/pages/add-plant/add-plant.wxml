@@ -1,0 +1,59 @@
+<view class="container">
+  <view class="card">
+    <view class="form-item">
+      <view class="label">品种搜索</view>
+      <input placeholder="输入品种名搜索" value="{{search}}" bindinput="onSearch" />
+    </view>
+    <view wx:for="{{speciesList}}" wx:key="id" class="species-item" data-item="{{item}}" bindtap="pickSpecies">
+      <image class="species-img" src="{{item.image || '/assets/default-plant.png'}}" />
+      <view>
+        <view>{{item.name}} <text class="text-muted small">{{item.family}}</text></view>
+        <view class="text-muted small">{{item.water_days}}天浇一次 · {{item.sunlight}}</view>
+      </view>
+    </view>
+
+    <view class="custom-toggle" bindtap="toggleCustom">{{customSpecies?'选择已有品种':'自定义品种'}}</view>
+  </view>
+
+  <view class="card">
+    <view class="form-item">
+      <view class="label">名称</view>
+      <input data-key="name" value="{{form.name}}" bindinput="inputChange" placeholder="给植物起个名" />
+    </view>
+    <view class="form-item">
+      <view class="label">品种</view>
+      <input data-key="species_name" value="{{form.species_name}}" bindinput="inputChange" placeholder="品种名" />
+    </view>
+    <view class="form-item">
+      <view class="label">盆器尺寸</view>
+      <input data-key="pot_size" value="{{form.pot_size}}" bindinput="inputChange" placeholder="如 10cm" />
+    </view>
+    <view class="form-item">
+      <view class="label">入手日期</view>
+      <picker mode="date" data-key="acquired_at" value="{{form.acquired_at}}" bindchange="inputChange">
+        <view class="picker">{{form.acquired_at || '请选择日期'}}</view>
+      </picker>
+    </view>
+    <view class="form-item">
+      <view class="label">当前状态</view>
+      <picker range="{{statusOptions}}" data-key="status" value="{{form.status}}" bindchange="inputChange">
+        <view class="picker">{{form.status}}</view>
+      </picker>
+    </view>
+    <view class="form-item">
+      <view class="label">摆放位置</view>
+      <input data-key="location" value="{{form.location}}" bindinput="inputChange" placeholder="如阳台" />
+    </view>
+    <view class="form-item">
+      <view class="label">备注</view>
+      <textarea data-key="note" value="{{form.note}}" bindinput="inputChange" placeholder="备注" />
+    </view>
+    <view class="form-item">
+      <view class="label">封面</view>
+      <image wx:if="{{form.avatar}}" class="preview" src="{{form.avatar}}" bindtap="chooseAvatar" />
+      <view wx:else class="upload-box" bindtap="chooseAvatar">+ 上传封面</view>
+    </view>
+  </view>
+
+  <view class="btn-primary" bindtap="submit">保存</view>
+</view>
