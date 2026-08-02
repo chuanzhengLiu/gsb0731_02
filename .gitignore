@@ -1,2 +1,6 @@
 .idea/
 .DS_Store
+
+# 环境变量与本地配置，含密钥，一律不入库
+.env
+backend/config/config.yaml

@@ -1,12 +1,21 @@
 # SuccuCare 一键启动：MySQL 8 + Go 后端
 # 用法：
+#   cp .env.example .env   # 首次使用，编辑填入真实密钥（.env 不提交进仓库）
 #   docker compose up -d --build
 #   docker compose logs -f backend
 #   docker compose down            # 停止（保留数据）
 #   docker compose down -v         # 停止并清空数据库数据
+#   bash scripts/db-reset.sh       # 保留数据卷，一键重建 succucare 库并重放全部 migrations
+#   bash backend/scripts/test.sh   # 一键跑集成测试（自动起 mysql、等就绪）
 #
 # 小程序前端（miniapp/）需在「微信开发者工具」中打开，不在 compose 内运行。
 # 启动后把 miniapp/app.js 的 apiBase 指到 http://<你的IP>:8080/api/v1 即可。
+#
+# 所有敏感配置（数据库密码、JWT 密钥、微信密钥）统一从根目录 .env 读取，
+# compose 自动加载 .env 并插值到下方 ${...} 引用，本地与服务器同一套机制。
+
+# 固定项目名，保证网络名恒为 succucare_default（backend/scripts/test.sh 依赖该网络）
+name: succucare
 
 services:
   mysql:
@@ -14,8 +23,8 @@ services:
     container_name: succucare-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpw
-      MYSQL_DATABASE: succucare
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中配置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-succucare}
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     ports:
       - "3307:3306"          # 宿主机 3307 -> 容器 3306，避免与本地 MySQL 冲突
@@ -24,7 +33,7 @@ services:
       # 首次启动自动导入建表 + 种子数据
       - ./backend/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpw"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -40,9 +49,15 @@ services:
         condition: service_healthy
     ports:
       - "8080:8080"
+    environment:
+      # 容器内通过服务名访问 MySQL，密码与库名和上面 mysql 服务保持同源
+      SUCCU_MYSQL_DSN: root:${MYSQL_ROOT_PASSWORD}@tcp(mysql:3306)/${MYSQL_DATABASE:-succucare}?parseTime=true&charset=utf8mb4
+      SUCCU_JWT_SECRET: ${SUCCU_JWT_SECRET:?请在 .env 中配置 SUCCU_JWT_SECRET}
+      SUCCU_WECHAT_APPID: ${SUCCU_WECHAT_APPID:-}
+      SUCCU_WECHAT_SECRET: ${SUCCU_WECHAT_SECRET:-}
+      SUCCU_WECHAT_TEMPLATE_ID: ${SUCCU_WECHAT_TEMPLATE_ID:-}
+      SUCCU_DEV_LOGIN: ${SUCCU_DEV_LOGIN:-false}
     volumes:
-      # 挂载 compose 专用配置（DSN 指向 mysql 服务）
-      - ./deploy/config.yaml:/app/config/config.yaml:ro
       # 持久化上传的图片
       - uploads:/app/uploads
 

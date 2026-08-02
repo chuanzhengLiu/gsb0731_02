@@ -1,14 +1,13 @@
 -- SuccuCare 初始化脚本
 -- MySQL 8 / utf8mb4
+--
+-- 本脚本不含 CREATE DATABASE / USE：目标库由执行方选择，保证库名可配置（.env 的 MYSQL_DATABASE）：
+--   - compose 首次启动：entrypoint 按 MYSQL_DATABASE 选库执行（--database="$MYSQL_DATABASE"）
+--   - scripts/db-reset.sh：重建 MYSQL_DATABASE 库后带库名重放
+--   - 手动导入：先自行建库，再 mysql ... <库名> < 本文件
 
 -- 确保导入会话使用 utf8mb4，避免中文被按 latin1 双重编码成乱码
 SET NAMES utf8mb4;
-
-CREATE DATABASE IF NOT EXISTS succucare
-    DEFAULT CHARACTER SET utf8mb4
-    DEFAULT COLLATE utf8mb4_unicode_ci;
-
-USE succucare;
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

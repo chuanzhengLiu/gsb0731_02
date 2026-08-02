@@ -24,7 +24,7 @@ import (
 
 // 集成测试基础设施：httptest 走完整 handler→service→repository→真实 MySQL。
 // 需要环境变量 TEST_MYSQL_DSN，例如：
-//   root:rootpw@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4
+//   root:<密码>@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4
 // 未设置时所有集成测试通过 requireDB(t) 自动跳过。
 
 var (

@@ -48,19 +48,33 @@ SuccuCare/
 
 ### 1. 初始化数据库
 
+迁移脚本不含建库语句，先建库再带库名导入（库名与 `.env` 的 `MYSQL_DATABASE` 保持一致）：
+
 ```bash
-mysql -u root -p --default-character-set=utf8mb4 < backend/migrations/001_init.sql
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS succucare DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_unicode_ci;"
+mysql -u root -p --default-character-set=utf8mb4 succucare < backend/migrations/001_init.sql
 ```
 
 > 迁移脚本开头已包含 `SET NAMES utf8mb4;`，命令行再显式指定 `--default-character-set=utf8mb4` 可双重确保中文不会被按 latin1 双重编码成乱码。
 
+### 用 compose 时：一键初始化 / 重置数据库
+
+MySQL 容器只在**数据卷为空的首次启动**时执行 `migrations/` 里的脚本；数据卷存在后，新增迁移不会自动重放。需要初始化或重置时（库会被整体重建，种子数据不会重复插入）：
+
+```bash
+docker compose up -d mysql     # 确保 MySQL 在跑
+bash scripts/db-reset.sh       # 交互确认后重置；加 --yes 跳过确认
+```
+
+脚本直接复用 mysql 容器内由 `.env` 注入的 `MYSQL_ROOT_PASSWORD`，不需要再填密码。
+
 ### 2. 启动后端
 
 ```bash
+cp .env.example .env   # 编辑 .env 填入数据库密码、JWT 密钥等（.env 不入库）
 cd backend
-cp config/config.yaml.example config/config.yaml
-# 修改 config.yaml 中的 mysql_dsn、wechat_appid、wechat_secret、jwt_secret
 go mod tidy
+set -a; . ../.env; set +a   # 加载环境变量（或自行 export SUCCU_*）
 go run cmd/server/main.go
 ```
 
@@ -94,33 +108,37 @@ go run cmd/server/main.go
 
 ## 配置项
 
-```yaml
-addr: ":8080"
-mysql_dsn: "root:root@tcp(127.0.0.1:3306)/succucare?parseTime=true&charset=utf8mb4"
-upload_path: "./uploads"
-jwt_secret: "change-me"
-wechat_appid: "your-app-id"
-wechat_secret: "your-app-secret"
-wechat_template_id: "your-subscribe-template-id"
-dev_login: false   # 开发调试用：true 时跳过微信登录直接登录测试账号，生产务必 false
-```
+配置统一通过环境变量注入（前缀 `SUCCU_`），本地开发与测试服务器同一套机制；敏感项不设置任何默认值，缺失时服务拒绝启动：
+
+| 环境变量 | 说明 | 必填 |
+|----------|------|------|
+| `SUCCU_MYSQL_DSN` | MySQL 连接串（compose 部署时由 compose 自动拼装） | 是 |
+| `SUCCU_JWT_SECRET` | JWT 签名密钥 | 是 |
+| `SUCCU_ADDR` | 监听地址，默认 `:8080` | 否 |
+| `SUCCU_UPLOAD_PATH` | 上传目录，默认 `./uploads` | 否 |
+| `SUCCU_WECHAT_APPID` / `SUCCU_WECHAT_SECRET` / `SUCCU_WECHAT_TEMPLATE_ID` | 微信小程序相关 | 否 |
+| `SUCCU_DEV_LOGIN` | 开发调试：true 时跳过微信登录直接登录测试账号，生产务必 false | 否 |
+
+`docker compose` 会自动读取根目录 `.env`（由 `.env.example` 复制而来）完成注入；`.env` 已在 `.gitignore` 中，切勿提交。
 
 ## 运行测试
 
-后端接口采用**集成测试**（httptest 走完整 handler→service→repository→真实 MySQL），需要一个 MySQL（会自动重建独立测试库 `succucare_test`，不影响业务库）。
-
-最简单的方式是复用 `docker compose` 起的 MySQL：
+后端接口采用**集成测试**（httptest 走完整 handler→service→repository→真实 MySQL）。一条命令搞定（首次先 `cp .env.example .env` 填好密钥）：
 
 ```bash
-docker compose up -d mysql       # 确保 MySQL 在跑
-bash backend/scripts/test.sh     # 在 golang 容器里跑全部测试并输出覆盖率
+bash backend/scripts/test.sh                 # 自动起 MySQL、等就绪、跑全部测试并输出覆盖率
+bash backend/scripts/test.sh ./internal/...  # 只跑指定包
+bash backend/scripts/test.sh --down          # 跑完顺带 docker compose down（保留数据卷）
 ```
 
-也可直接用本机 Go 指向宿主机映射端口（3307）：
+测试库 `<MYSQL_DATABASE>_test` 由测试基建自动重建，不影响业务库；跑完默认保留 MySQL 运行，方便本地开发复用。
+
+也可直接用本机 Go 指向宿主机映射端口（3307）。先从根目录加载 `.env`（提供 `MYSQL_ROOT_PASSWORD` / `MYSQL_DATABASE`），测试库名为 `${MYSQL_DATABASE}_test`：
 
 ```bash
+set -a; . .env; set +a
 cd backend
-TEST_MYSQL_DSN='root:rootpw@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4' \
+TEST_MYSQL_DSN="root:${MYSQL_ROOT_PASSWORD}@tcp(127.0.0.1:3307)/${MYSQL_DATABASE}_test?parseTime=true&charset=utf8mb4" \
   go test ./... -cover
 ```
 
