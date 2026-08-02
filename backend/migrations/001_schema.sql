@@ -1,14 +1,12 @@
--- SuccuCare 初始化脚本
+-- SuccuCare 表结构（schema only，不含库创建 / USE / 种子数据）
 -- MySQL 8 / utf8mb4
+--
+-- 库名不在本文件写死：由调用方决定（compose 的 MYSQL_DATABASE、scripts/db.sh 的 --database，
+-- 或测试里连到独立测试库）。这样 DB_NAME 才是个真正生效的旋钮，而不是摆设。
+-- 种子数据见 002_seed.sql（用 INSERT IGNORE，可重复执行不翻倍）。
 
 -- 确保导入会话使用 utf8mb4，避免中文被按 latin1 双重编码成乱码
 SET NAMES utf8mb4;
-
-CREATE DATABASE IF NOT EXISTS succucare
-    DEFAULT CHARACTER SET utf8mb4
-    DEFAULT COLLATE utf8mb4_unicode_ci;
-
-USE succucare;
 
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -37,9 +35,14 @@ CREATE TABLE IF NOT EXISTS species (
     user_id BIGINT DEFAULT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    -- 仅对参考品种（is_custom=FALSE）按 name 去重：生成列在自定义品种时为 NULL，
+    -- 而 MySQL 唯一约束允许多个 NULL，因此不影响用户添加同名的自定义品种。
+    -- 配合 002_seed.sql 的 INSERT IGNORE，实现种子可重复执行而不翻倍。
+    seed_name VARCHAR(64) GENERATED ALWAYS AS (IF(is_custom = FALSE, name, NULL)) STORED,
     INDEX idx_name (name),
     INDEX idx_family (family),
-    INDEX idx_custom (is_custom, user_id)
+    INDEX idx_custom (is_custom, user_id),
+    UNIQUE KEY uk_seed_name (seed_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS plants (
@@ -114,7 +117,8 @@ CREATE TABLE IF NOT EXISTS diagnosis_rules (
     cause VARCHAR(255) DEFAULT '',
     suggestion TEXT,
     severity VARCHAR(32) DEFAULT 'general',
-    INDEX idx_symptom (symptom)
+    -- symptom 唯一，配合 002_seed.sql 的 INSERT IGNORE 实现种子幂等
+    UNIQUE KEY uk_symptom (symptom)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS posts (
@@ -164,26 +168,3 @@ CREATE TABLE IF NOT EXISTS subscribe_messages (
     INDEX idx_status (status),
     INDEX idx_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- 初始品种数据（示例 10 条，可扩展至 200+）
-INSERT INTO species (name, category, family, water_days, fertilize_days, repot_days, sunlight, summer_tip, description) VALUES
-('吉娃娃', 'Echeveria', '景天科拟石莲属', 14, 45, 365, '充足散射光，夏季遮阴', '高温休眠，减少浇水，加强通风', '小型拟石莲，叶尖红晕，株型紧凑。'),
-('玉露', 'Haworthia', '百合科十二卷属', 10, 60, 365, '明亮散射光，忌暴晒', '半阴养护，避免暴晒导致窗面浑浊', '叶片透明如玉，喜湿润环境。'),
-('生石花', 'Lithops', '番杏科生石花属', 20, 90, 730, '充足光照', '严格控水，蜕皮期断水', '俗称屁股花，耐旱极强。'),
-('熊童子', 'Cotyledon', '景天科银波锦属', 12, 60, 365, '充足光照', '高温高湿易掉叶，加强通风', '叶片像小熊掌，毛绒可爱。'),
-('桃蛋', 'Graptopetalum', '景天科风车草属', 14, 45, 365, '全日照', '夏季遮阴通风，控水', '圆润粉嫩，光照足颜色更粉。'),
-('法师', 'Aeonium', '景天科莲花掌属', 10, 60, 365, '充足光照', '夏季休眠明显，几乎断水', '莲座状，颜色随季节变化。'),
-('仙人球', 'Cactus', '仙人掌科', 21, 90, 730, '充足直射光', '耐旱耐热，雨季注意排水', '球形肉质茎，刺座明显。'),
-('静夜', 'Echeveria', '景天科拟石莲属', 14, 45, 365, '充足光照', '夏季控水遮阴', '小型石莲，红边明显。'),
-('子持莲华', 'Orostachys', '景天科瓦松属', 12, 60, 365, '充足光照', '夏季半休眠，控水', '侧芽繁多，易爆盆。'),
-('黑王子', 'Echeveria', '景天科拟石莲属', 14, 45, 365, '全日照', '夏季遮阴，避免积水', '叶色紫黑，光照足更黑亮。');
-
--- 状态诊断规则示例
-INSERT INTO diagnosis_rules (symptom, keywords, cause, suggestion, severity) VALUES
-('叶片化水', '化水,透明,软烂', '浇水过多、通风差、低温冻伤', '立即停止浇水，摘掉化水叶片，换干土通风处养护，必要时砍头。', '严重'),
-('徒长', '徒长,拔高,细长', '光照不足、浇水过多', '增加光照，减少浇水，可考虑砍头繁殖。', '一般'),
-('黑腐', '黑腐,发黑,腐烂', '真菌感染、高温高湿、伤口进水', '砍头去腐，伤口晾干后扦插，土壤消毒。', '严重'),
-('叶片发皱', '发皱,干瘪,皱缩', '缺水、根系问题', '检查土壤湿度，适量补水；若土壤湿润仍皱，检查根系。', '一般'),
-('叶片掉落', '掉叶,脱落', '浇水过多、环境突变', '减少浇水，保持环境稳定，避免暴晒。', '一般'),
-('烟煤病', '煤烟,黑斑,黑霉', '蚧壳虫分泌物诱发真菌', '擦拭病斑，喷施多菌灵，同时治理蚧壳虫。', '中等'),
-('蚧壳虫', '蚧壳虫,白色,虫子', '通风差、环境闷热', '用棉签蘸酒精擦拭，或喷施护花神等药剂。', '中等');
