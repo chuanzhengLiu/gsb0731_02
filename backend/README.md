@@ -2,10 +2,21 @@
 
 ## 运行
 
+**通过 Docker Compose（推荐）：** 在项目根目录操作，详见根目录 README。
+
+**本地直接运行：**
+
 ```bash
 cd backend
-cp config/config.yaml.example config/config.yaml
-# 编辑 config.yaml
+# 可选：复制配置文件模板（非敏感配置可用文件，敏感配置用环境变量）
+# cp config/config.yaml.example config/config.yaml
+
+# 必填环境变量：
+export SUCCU_MYSQL_DSN="root:your-password@tcp(127.0.0.1:3306)/succucare?parseTime=true&charset=utf8mb4"
+export SUCCU_JWT_SECRET="$(openssl rand -hex 32)"
+# 本地开发可开启跳过微信登录：
+export SUCCU_DEV_LOGIN=true
+
 go mod tidy
 go run cmd/server/main.go
 ```

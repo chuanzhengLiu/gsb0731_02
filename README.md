@@ -19,7 +19,8 @@ SuccuCare/
 │   │   ├── upload/    # 图片上传
 │   │   └── wechat/    # 微信小程序 API 封装
 │   ├── config/        # 配置文件示例
-│   └── migrations/    # MySQL 初始化脚本
+│   └── migrations/    # MySQL 迁移脚本（按文件名顺序执行）
+├── scripts/           # 运维脚本（数据库重置等）
 └── miniapp/           # 微信小程序前端
     ├── pages/         # 页面
     ├── components/    # 组件
@@ -56,15 +57,30 @@ mysql -u root -p --default-character-set=utf8mb4 < backend/migrations/001_init.s
 
 ### 2. 启动后端
 
+所有敏感配置（数据库密码、JWT 密钥、微信 Secret）均通过环境变量注入，不再写入代码或配置文件。
+
+**方式一：Docker Compose（推荐，一键启动 MySQL + 后端）**
+
+```bash
+cp .env.example .env
+# 编辑 .env，至少修改 SUCCU_JWT_SECRET 和 MYSQL_ROOT_PASSWORD
+docker compose up -d --build
+```
+
+**方式二：本地直接运行 Go**
+
 ```bash
 cd backend
-cp config/config.yaml.example config/config.yaml
-# 修改 config.yaml 中的 mysql_dsn、wechat_appid、wechat_secret、jwt_secret
+cp config/config.yaml.example config/config.yaml  # 可选，非敏感配置可用文件
+# 通过环境变量注入敏感配置：
+export SUCCU_MYSQL_DSN="root:your-password@tcp(127.0.0.1:3306)/succucare?parseTime=true&charset=utf8mb4"
+export SUCCU_JWT_SECRET="$(openssl rand -hex 32)"
+export SUCCU_DEV_LOGIN=true   # 本地开发跳过微信登录
 go mod tidy
 go run cmd/server/main.go
 ```
 
-默认监听 `:8080`。
+默认监听 `:8080`。所有环境变量均以 `SUCCU_` 为前缀，详见 [.env.example](.env.example)。
 
 ### 3. 导入微信小程序
 
@@ -94,16 +110,47 @@ go run cmd/server/main.go
 
 ## 配置项
 
-```yaml
-addr: ":8080"
-mysql_dsn: "root:root@tcp(127.0.0.1:3306)/succucare?parseTime=true&charset=utf8mb4"
-upload_path: "./uploads"
-jwt_secret: "change-me"
-wechat_appid: "your-app-id"
-wechat_secret: "your-app-secret"
-wechat_template_id: "your-subscribe-template-id"
-dev_login: false   # 开发调试用：true 时跳过微信登录直接登录测试账号，生产务必 false
+所有配置均支持环境变量（前缀 `SUCCU_`），环境变量优先级高于配置文件。
+
+| 环境变量 | 说明 | 默认值 |
+|----------|------|--------|
+| `SUCCU_ADDR` | 监听地址 | `:8080` |
+| `SUCCU_MYSQL_DSN` | MySQL 连接串（必填） | `root@tcp(127.0.0.1:3306)/succucare...`（仅本地无密码开发） |
+| `SUCCU_JWT_SECRET` | JWT 签名密钥（生产必填） | 无，生产环境未设置会启动失败 |
+| `SUCCU_UPLOAD_PATH` | 图片上传目录 | `./uploads` |
+| `SUCCU_WECHAT_APPID` | 微信小程序 AppID | 空 |
+| `SUCCU_WECHAT_SECRET` | 微信小程序 Secret | 空 |
+| `SUCCU_WECHAT_TEMPLATE_ID` | 订阅消息模板 ID | 空 |
+| `SUCCU_DEV_LOGIN` | 开发模式（跳过微信登录） | `false` |
+
+> ⚠️ `SUCCU_DEV_LOGIN=true` 时跳过所有密钥校验，仅用于本地开发。生产环境务必保持 `false` 并设置真实的 JWT 密钥和微信凭证。
+
+## 数据库迁移与重置
+
+迁移脚本放在 `backend/migrations/` 下，按文件名排序执行（如 `001_init.sql`、`002_add_xxx.sql`）。脚本通过 `schema_migrations` 表记录已执行的迁移。
+
+```bash
+bash scripts/db-migrate.sh            # 增量迁移：只补跑未执行过的新脚本，不丢数据
+bash scripts/db-migrate.sh --reset    # 全量重置：DROP DATABASE 后重放全部脚本（危险）
+bash scripts/db-migrate.sh --reset --force   # 跳过确认（CI 用）
+bash scripts/db-reset.sh              # 等价于 db-migrate.sh --reset
 ```
+
+### 增量迁移（默认，推荐）
+
+- **全新部署**：`docker compose up -d` 首次创建数据卷时 initdb 自动建表；之后运行 `db-migrate.sh` 会将现有迁移标记为基线。
+- **已有数据的服务器**：首次运行 `db-migrate.sh` 时，若检测到 `schema_migrations` 表为空，会自动将磁盘上所有迁移文件标记为已执行（基线），**不会重跑**，保护现有数据。之后新增 `002_xxx.sql` 再跑一次，只会执行新脚本。
+- 脚本自动从 `.env` 读取数据库密码（解析规则与 docker compose 对齐，支持引号和特殊字符）。
+
+### 全量重置
+
+`--reset` 会 DROP 整个数据库后重建。仅在开发环境或确定要清空数据时使用，生产环境请先备份。
+
+### 编写迁移脚本的注意事项
+
+- 文件名用数字前缀保证顺序：`001_init.sql`、`002_add_column.sql`
+- 增量模式下每个脚本只执行一次，不需要幂等；但重置模式会从头重放全部脚本，建议建表用 `CREATE TABLE IF NOT EXISTS`
+- 不要在迁移脚本里写 `USE 数据库名`（脚本会自动指定）；`CREATE DATABASE` 也会被过滤掉
 
 ## 运行测试
 
@@ -120,7 +167,7 @@ bash backend/scripts/test.sh     # 在 golang 容器里跑全部测试并输出�
 
 ```bash
 cd backend
-TEST_MYSQL_DSN='root:rootpw@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4' \
+TEST_MYSQL_DSN='root:your-password@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4' \
   go test ./... -cover
 ```
 
