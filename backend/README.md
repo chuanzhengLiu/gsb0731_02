@@ -3,12 +3,14 @@
 ## 运行
 
 ```bash
+cp ../.env.example ../.env   # 首次使用，编辑填入真实密钥
 cd backend
-cp config/config.yaml.example config/config.yaml
-# 编辑 config.yaml
 go mod tidy
+set -a; . ../.env; set +a
 go run cmd/server/main.go
 ```
+
+也可 `cp config/config.yaml.example config/config.yaml` 写本地配置（已 gitignore），但环境变量优先级更高，敏感项建议一律走环境变量。
 
 ## 目录说明
 
