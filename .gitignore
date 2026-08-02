@@ -1,2 +1,9 @@
 .idea/
 .DS_Store
+.env
+.env.*
+!.env.example
+backend/config/config.yaml
+backend/uploads/
+backend/*.log
+miniapp/project.private.config.json

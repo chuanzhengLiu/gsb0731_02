@@ -18,8 +18,9 @@ SuccuCare/
 │   │   ├── response/  # 统一响应
 │   │   ├── upload/    # 图片上传
 │   │   └── wechat/    # 微信小程序 API 封装
-│   ├── config/        # 配置文件示例
+│   ├── config/        # 非敏感配置示例
 │   └── migrations/    # MySQL 初始化脚本
+├── .env.example       # 环境变量模板（复制为 .env 后修改）
 └── miniapp/           # 微信小程序前端
     ├── pages/         # 页面
     ├── components/    # 组件
@@ -40,38 +41,98 @@ SuccuCare/
 ## 技术栈
 
 - 后端：Go 1.21 + Gin + sqlx + MySQL 8
+- 配置：viper + 环境变量（`SUCCU_` 前缀）
 - 前端：微信小程序原生框架
 - 认证：JWT
-- 部署：可执行二进制 + Nginx / 云服务器
+- 部署：单机 docker compose（MySQL + backend）
 
-## 快速开始
+## 配置方式
 
-### 1. 初始化数据库
+敏感信息（数据库密码、JWT 密钥、微信 Secret）**不再提交到仓库**，统一由根目录 `.env` 提供。
 
 ```bash
-mysql -u root -p --default-character-set=utf8mb4 < backend/migrations/001_init.sql
+cp .env.example .env
+# 编辑 .env，至少修改：
+#   MYSQL_ROOT_PASSWORD
+#   MYSQL_PASSWORD
+#   SUCCU_JWT_SECRET
 ```
 
-> 迁移脚本开头已包含 `SET NAMES utf8mb4;`，命令行再显式指定 `--default-character-set=utf8mb4` 可双重确保中文不会被按 latin1 双重编码成乱码。
+后端识别的主要变量：
 
-### 2. 启动后端
+| 变量 | 说明 |
+|------|------|
+| `SUCCU_JWT_SECRET` | JWT 签名密钥，必填，长度建议 32+ |
+| `SUCCU_DEV_LOGIN` | `true` 时跳过微信校验直接登录测试账号，生产必须 `false` |
+| `SUCCU_WECHAT_APPID` / `SUCCU_WECHAT_SECRET` | 微信小程序凭据，`SUCCU_DEV_LOGIN=false` 时必填 |
+| `SUCCU_WECHAT_TEMPLATE_ID` | 订阅消息模板 ID，可选 |
+| `SUCCU_ADDR` | 监听地址，默认 `:8080` |
+| `SUCCU_UPLOAD_PATH` | 上传目录，默认 `./uploads` |
+| `SUCCU_MYSQL_DSN` | 完整 DSN；若设置则优先使用 |
+| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | 未设置 DSN 时自动拼装，compose 内由服务统一注入 |
+
+非敏感默认项仍可放在 `backend/config/config.yaml`（该文件已被 git 与 docker ignore）。
+
+## 本地启动（docker compose，推荐）
+
+```bash
+cp .env.example .env
+# 修改 .env 中的密码与密钥
+docker compose up -d --build
+docker compose logs -f backend
+```
+
+启动后：
+- 后端：`http://localhost:8080`
+- MySQL：宿主机 `127.0.0.1:${MYSQL_HOST_PORT:-3307}`（容器内为 `mysql:3306`）
+
+停止：
+
+```bash
+docker compose down            # 停止，保留数据
+docker compose down -v         # 停止并清空数据库
+```
+
+### 配置校验机制
+
+为了防止照抄 `.env.example` 就把服务拉起来，compose 做了两层校验：
+
+1. `envcheck` 服务：在 mysql/backend 之前运行 [validate-env.sh](file:///Users/lcz/GSB/ai-eval-workspace/sessions/code-eval-gsb/session-gsb1v1/source%20code/gsb0731_02/gsb0731_02-tony/deploy/validate-env.sh)，检测到 `please-change-*`、`change-*-password` 等占位值就退出，阻止整个栈启动。
+2. MySQL 自身的 entrypoint 包装：即使使用 `docker compose up --no-deps mysql` 绕过 `envcheck`，mysql 容器启动时也会再执行一次同样的校验。
+
+校验脚本和测试脚本共用 [deploy/lib.sh](file:///Users/lcz/GSB/ai-eval-workspace/sessions/code-eval-gsb/session-gsb1v1/source%20code/gsb0731_02/gsb0731_02-tony/deploy/lib.sh) 中的占位值规则。
+
+> 注意：`docker compose start` 只会启动**已存在**的容器，不会重新创建，也不会重新读取 `.env` 或挂载新脚本。如果之前用占位密码创建过容器，必须先 `docker compose down` 再 `up`，新的校验才会生效。修改 `.env` 后同样需要 `up -d`（会重建容器）而不是 `start`。
+
+
+## 本地直接运行后端（不通过 compose）
+
+先启动 compose 中的 MySQL，或准备一个可用的 MySQL 8：
 
 ```bash
 cd backend
-cp config/config.yaml.example config/config.yaml
-# 修改 config.yaml 中的 mysql_dsn、wechat_appid、wechat_secret、jwt_secret
-go mod tidy
-go run cmd/server/main.go
+cp config/config.yaml.example config/config.yaml   # 可选，只放非敏感项
+set -a; . ../.env; set +a                          # 加载根目录 .env
+go mod download
+go run ./cmd/server
 ```
 
-默认监听 `:8080`。
+`MYSQL_HOST/PORT` 默认指向 `127.0.0.1:3307`，即 compose 映射出来的 MySQL。
 
-### 3. 导入微信小程序
+### 初始化数据库（非 compose 场景）
+
+compose 会在首次启动时自动导入 `backend/migrations/001_init.sql`。若手动部署 MySQL：
+
+```bash
+mysql -h 127.0.0.1 -P 3307 -u root -p \
+  --default-character-set=utf8mb4 < backend/migrations/001_init.sql
+```
+
+## 导入微信小程序
 
 1. 打开微信开发者工具，导入 `miniapp` 目录。
-2. 修改 `miniapp/app.js` 中的 `apiBase` 为你的后端地址。
-3. 修改 `miniapp/project.config.json` 中的 `appid`。
-4. 真机调试需在小程序后台配置服务器域名和业务域名。
+2. 修改 [app.js](file:///Users/lcz/GSB/ai-eval-workspace/sessions/code-eval-gsb/session-gsb1v1/source%20code/gsb0731_02/gsb0731_02-tony/miniapp/app.js) 中的 `apiBase` 为你的后端地址。
+3. 真机调试需在小程序后台配置服务器域名和业务域名。
 
 ## 后端 API 概览
 
@@ -92,47 +153,45 @@ go run cmd/server/main.go
 | POST | /api/v1/posts/:id/comments | 评论 |
 | POST | /api/v1/upload/image | 图片上传 |
 
-## 配置项
-
-```yaml
-addr: ":8080"
-mysql_dsn: "root:root@tcp(127.0.0.1:3306)/succucare?parseTime=true&charset=utf8mb4"
-upload_path: "./uploads"
-jwt_secret: "change-me"
-wechat_appid: "your-app-id"
-wechat_secret: "your-app-secret"
-wechat_template_id: "your-subscribe-template-id"
-dev_login: false   # 开发调试用：true 时跳过微信登录直接登录测试账号，生产务必 false
-```
-
 ## 运行测试
 
-后端接口采用**集成测试**（httptest 走完整 handler→service→repository→真实 MySQL），需要一个 MySQL（会自动重建独立测试库 `succucare_test`，不影响业务库）。
-
-最简单的方式是复用 `docker compose` 起的 MySQL：
+集成测试会自动重建独立测试库 `succucare_test`，不影响业务库。先启动 compose 的 MySQL：
 
 ```bash
-docker compose up -d mysql       # 确保 MySQL 在跑
-bash backend/scripts/test.sh     # 在 golang 容器里跑全部测试并输出覆盖率
+docker compose up -d mysql
+bash backend/scripts/test.sh
 ```
 
-也可直接用本机 Go 指向宿主机映射端口（3307）：
+也可直接用本机 Go 指向宿主机映射端口：
 
 ```bash
 cd backend
-TEST_MYSQL_DSN='root:rootpw@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4' \
+set -a; . ../.env; set +a
+TEST_MYSQL_DSN="${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(127.0.0.1:${MYSQL_HOST_PORT:-3307})/succucare_test?parseTime=true&charset=utf8mb4" \
   go test ./... -cover
 ```
 
-> 未设置 `TEST_MYSQL_DSN` 时，集成测试会自动 `SKIP`，`go test ./...` 依旧通过（退出码 0），方便无数据库环境下做编译检查。
+未设置 `TEST_MYSQL_DSN` 时，集成测试会自动 `SKIP`，方便无数据库环境下做编译检查。
 
-## 后续建议
+## 部署到测试服务器
 
-- 将品种库扩展至 200+ 条，按科属分类。
-- 接入微信小程序订阅消息正式推送。
-- 对上传图片进行压缩与水印处理。
-- 增加评论回复、消息通知、用户关注。
-- 补充 OpenAPI 文档（后端接口已有集成测试，见「运行测试」）。
+保持单机 compose 即可：
+
+```bash
+git clone <repo>
+cd <repo>
+cp .env.example .env
+vim .env                       # 填入强密码、正式 JWT 密钥、微信凭据，SUCCU_DEV_LOGIN=false
+docker compose up -d --build
+```
+
+上线前务必确认：
+
+- `.env` 不在仓库中（`.gitignore` 已忽略）
+- `SUCCU_DEV_LOGIN=false`
+- `SUCCU_JWT_SECRET` 已替换为随机长字符串
+- `MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD` 已修改
+- 之前提交过的明文密钥视为已泄露，应在微信后台与数据库侧轮换
 
 ## License
 
