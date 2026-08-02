@@ -23,8 +23,8 @@ import (
 )
 
 // 集成测试基础设施：httptest 走完整 handler→service→repository→真实 MySQL。
-// 需要环境变量 TEST_MYSQL_DSN，例如：
-//   root:rootpw@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4
+// 需要环境变量 TEST_MYSQL_DSN（由 scripts/test.sh 用 .env 的 DB_PASSWORD 拼出），例如：
+//   root:<DB_PASSWORD>@tcp(127.0.0.1:3307)/succucare_test?parseTime=true&charset=utf8mb4
 // 未设置时所有集成测试通过 requireDB(t) 自动跳过。
 
 var (
@@ -113,32 +113,34 @@ func setupTestDB(dsn string) error {
 	return nil
 }
 
-// applySchema 读取迁移脚本，去掉 CREATE DATABASE / USE 语句后逐条执行，
-// 从而在测试库里建表并写入 species / diagnosis_rules 参考数据。
+// applySchema 读取迁移脚本（001_schema.sql 建表 + 002_seed.sql 灌参考数据），
+// 逐条执行到测试库。种子用 INSERT IGNORE，重复执行不翻倍。
 func applySchema(db *sqlx.DB) error {
-	raw, err := os.ReadFile("../../migrations/001_init.sql")
-	if err != nil {
-		return err
-	}
-	for _, chunk := range strings.Split(string(raw), ";") {
-		// 去掉 -- 注释行
-		var lines []string
-		for _, ln := range strings.Split(chunk, "\n") {
-			if strings.HasPrefix(strings.TrimSpace(ln), "--") {
+	for _, file := range []string{"../../migrations/001_schema.sql", "../../migrations/002_seed.sql"} {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		for _, chunk := range strings.Split(string(raw), ";") {
+			// 去掉 -- 注释行
+			var lines []string
+			for _, ln := range strings.Split(chunk, "\n") {
+				if strings.HasPrefix(strings.TrimSpace(ln), "--") {
+					continue
+				}
+				lines = append(lines, ln)
+			}
+			stmt := strings.TrimSpace(strings.Join(lines, "\n"))
+			if stmt == "" {
 				continue
 			}
-			lines = append(lines, ln)
-		}
-		stmt := strings.TrimSpace(strings.Join(lines, "\n"))
-		if stmt == "" {
-			continue
-		}
-		up := strings.ToUpper(stmt)
-		if strings.HasPrefix(up, "CREATE DATABASE") || strings.HasPrefix(up, "USE ") {
-			continue
-		}
-		if _, err := db.Exec(stmt); err != nil {
-			return fmt.Errorf("exec %.60q...: %w", stmt, err)
+			up := strings.ToUpper(stmt)
+			if strings.HasPrefix(up, "CREATE DATABASE") || strings.HasPrefix(up, "USE ") {
+				continue
+			}
+			if _, err := db.Exec(stmt); err != nil {
+				return fmt.Errorf("exec %.60q...: %w", stmt, err)
+			}
 		}
 	}
 	return nil

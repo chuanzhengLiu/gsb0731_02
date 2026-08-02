@@ -26,6 +26,9 @@ type Species struct {
 	Image         string `json:"image" db:"image"`
 	IsCustom      bool   `json:"is_custom" db:"is_custom"`
 	UserID        *int64 `json:"user_id,omitempty" db:"user_id"`
+	// SeedName 是数据库生成列（仅参考品种取 name、自定义品种为 NULL），用于唯一约束去重，
+	// 业务上不使用；这里声明是为了让 SELECT * 能被 sqlx 正确扫描。
+	SeedName      *string   `json:"-" db:"seed_name"`
 	CreatedAt     time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at" db:"updated_at"`
 }
