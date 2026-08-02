@@ -36,7 +36,7 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	dsn := os.Getenv("TEST_MYSQL_DSN")
+	dsn := resolveTestDSN()
 	if dsn == "" {
 		// 无数据库：不初始化，测试自行跳过
 		os.Exit(m.Run())
@@ -46,6 +46,35 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	os.Exit(m.Run())
+}
+
+func resolveTestDSN() string {
+	if dsn := os.Getenv("TEST_MYSQL_DSN"); dsn != "" {
+		return dsn
+	}
+	host := os.Getenv("TEST_MYSQL_HOST")
+	user := os.Getenv("TEST_MYSQL_USER")
+	pass := os.Getenv("TEST_MYSQL_PASSWORD")
+	if host == "" || user == "" || pass == "" {
+		return ""
+	}
+	port := os.Getenv("TEST_MYSQL_PORT")
+	if port == "" {
+		port = "3306"
+	}
+	dbName := os.Getenv("TEST_MYSQL_DATABASE")
+	if dbName == "" {
+		dbName = "succucare_test"
+	}
+	mc := mysqldrv.NewConfig()
+	mc.User = user
+	mc.Passwd = pass
+	mc.Net = "tcp"
+	mc.Addr = host + ":" + port
+	mc.DBName = dbName
+	mc.ParseTime = true
+	mc.Params = map[string]string{"charset": "utf8mb4"}
+	return mc.FormatDSN()
 }
 
 func setupTestDB(dsn string) error {

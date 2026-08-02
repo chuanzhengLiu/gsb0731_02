@@ -1,10 +1,6 @@
+# 复制为 config/config.yaml 后使用；该文件只适合放非敏感的本地默认项。
+# 敏感信息（JWT、微信、数据库密码）一律走环境变量，见项目根目录 .env.example。
 addr: ":8080"
-mysql_dsn: "root:root@tcp(127.0.0.1:3306)/succucare?parseTime=true&charset=utf8mb4"
 upload_path: "./uploads"
-jwt_secret: "change-me"
-wechat_appid: "your-app-id"
-wechat_secret: "your-app-secret"
-wechat_template_id: "your-subscribe-template-id"
-
-# 开发模式：为 true 时跳过微信登录校验，直接登录到固定测试账号（仅本地开发用，生产务必保持 false）
 dev_login: false
+wechat_template_id: ""
